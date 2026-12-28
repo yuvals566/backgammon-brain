@@ -1,0 +1,61 @@
+# One round: several machines train from the same nets, then their results are averaged.
+name: round
+on:
+  workflow_call:
+    inputs:
+      round: { type: number, required: true }
+      minutes: { type: string, required: true }
+permissions:
+  contents: read
+jobs:
+  shard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [standard, double_double]
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - if: inputs.round > 1
+        uses: actions/download-artifact@v4
+        with:
+          name: merged-${{ matrix.mode }}-${{ inputs.round - 1 }}
+          path: src/ai/weights
+      - env:
+          SHARD: '1'
+          MINUTES: ${{ inputs.minutes }}
+        run: node --experimental-strip-types --no-warnings scripts/train.ts ${{ matrix.mode }} "$MINUTES" "$(nproc)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shard-${{ matrix.mode }}-${{ inputs.round }}-${{ matrix.shard }}
+          path: src/ai/weights/${{ matrix.mode }}.json
+  merge:
+    needs: shard
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        mode: [standard, double_double]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - if: inputs.round > 1
+        uses: actions/download-artifact@v4
+        with:
+          name: merged-${{ matrix.mode }}-${{ inputs.round - 1 }}
+          path: src/ai/weights
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: shard-${{ matrix.mode }}-${{ inputs.round }}-*
+          path: shards
+      - run: node --experimental-strip-types --no-warnings scripts/merge.ts src/ai/weights/${{ matrix.mode }}.json src/ai/weights/${{ matrix.mode }}.json shards/*/${{ matrix.mode }}.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: merged-${{ matrix.mode }}-${{ inputs.round }}
+          path: src/ai/weights/${{ matrix.mode }}.json

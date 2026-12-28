@@ -106,6 +106,8 @@ if (isMainThread) {
       worker.once('error', reject);
       worker.postMessage(message);
     });
+  // One of several machines: skip the benchmark, the merge step needs the result as it is.
+  const shard = Boolean(process.env.SHARD);
   const end = Date.now() + Number(minutes) * 60_000;
   let checked = Date.now();
   const EACH = 250;
@@ -118,7 +120,7 @@ if (isMainThread) {
       net[key] = sum;
     }
     games += EACH * workers.length;
-    if (Date.now() - checked > 4 * 60_000 || Date.now() >= end) {
+    if (!shard && (Date.now() - checked > 4 * 60_000 || Date.now() >= end)) {
       checked = Date.now();
       const parts = await Promise.all(workers.map((w) => ask<number>(w, { net, benchmark: 500 })));
       const now = parts.reduce((x, y) => x + y) / parts.length;
@@ -129,6 +131,10 @@ if (isMainThread) {
         writeFileSync(file, JSON.stringify({ ...serialize(net), games, score }));
       }
     }
+  }
+  if (shard) {
+    writeFileSync(file, JSON.stringify({ ...serialize(net), games, score }));
+    console.log(`${mode}: ${games} games`);
   }
   await Promise.all(workers.map((w) => w.terminate()));
 } else {

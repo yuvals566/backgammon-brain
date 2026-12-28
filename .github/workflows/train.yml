@@ -2,30 +2,59 @@ name: train
 on:
   workflow_dispatch:
     inputs:
-      minutes: { description: Training minutes per mode, default: '150' }
+      minutes: { description: Minutes in each of the eight rounds, default: '12' }
 permissions:
   contents: read
 jobs:
-  train:
+  round1:
+    uses: ./.github/workflows/round.yml
+    with: { round: 1, minutes: '${{ inputs.minutes }}' }
+  round2:
+    needs: round1
+    uses: ./.github/workflows/round.yml
+    with: { round: 2, minutes: '${{ inputs.minutes }}' }
+  round3:
+    needs: round2
+    uses: ./.github/workflows/round.yml
+    with: { round: 3, minutes: '${{ inputs.minutes }}' }
+  round4:
+    needs: round3
+    uses: ./.github/workflows/round.yml
+    with: { round: 4, minutes: '${{ inputs.minutes }}' }
+  round5:
+    needs: round4
+    uses: ./.github/workflows/round.yml
+    with: { round: 5, minutes: '${{ inputs.minutes }}' }
+  round6:
+    needs: round5
+    uses: ./.github/workflows/round.yml
+    with: { round: 6, minutes: '${{ inputs.minutes }}' }
+  round7:
+    needs: round6
+    uses: ./.github/workflows/round.yml
+    with: { round: 7, minutes: '${{ inputs.minutes }}' }
+  round8:
+    needs: round7
+    uses: ./.github/workflows/round.yml
+    with: { round: 8, minutes: '${{ inputs.minutes }}' }
+  measure:
+    needs: round8
     runs-on: ubuntu-latest
-    timeout-minutes: 340
+    timeout-minutes: 30
     strategy:
-      fail-fast: false
       matrix:
         mode: [standard, double_double]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - name: Train
-        env:
-          MINUTES: ${{ inputs.minutes }}
-        run: node --experimental-strip-types --no-warnings scripts/train.ts ${{ matrix.mode }} "$MINUTES" "$(nproc)"
+      - uses: actions/download-artifact@v4
+        with:
+          name: merged-${{ matrix.mode }}-8
+          path: src/ai/weights
       - name: Play the new brain against the starting one
-        if: always()
         run: node --experimental-strip-types --no-warnings scripts/duel.ts ${{ matrix.mode }} src/ai/weights/${{ matrix.mode }}.json baseline/${{ matrix.mode }}.json 4000 | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
-        if: always()
         with:
           name: ${{ matrix.mode }}
           path: src/ai/weights/${{ matrix.mode }}.json
