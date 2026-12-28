@@ -1,0 +1,31 @@
+name: train
+on:
+  workflow_dispatch:
+    inputs:
+      minutes: { description: Training minutes per mode, default: '150' }
+permissions:
+  contents: read
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [standard, double_double]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Train
+        env:
+          MINUTES: ${{ inputs.minutes }}
+        run: node --experimental-strip-types --no-warnings scripts/train.ts ${{ matrix.mode }} "$MINUTES" "$(nproc)"
+      - name: Play the new brain against the starting one
+        if: always()
+        run: node --experimental-strip-types --no-warnings scripts/duel.ts ${{ matrix.mode }} src/ai/weights/${{ matrix.mode }}.json baseline/${{ matrix.mode }}.json 4000 | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.mode }}
+          path: src/ai/weights/${{ matrix.mode }}.json
