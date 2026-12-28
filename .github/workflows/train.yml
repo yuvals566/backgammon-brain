@@ -8,35 +8,35 @@ permissions:
 jobs:
   round1:
     uses: ./.github/workflows/round.yml
-    with: { round: 1, minutes: '${{ inputs.minutes }}' }
+    with: { round: 1, previous: 0, minutes: '${{ inputs.minutes }}' }
   round2:
     needs: round1
     uses: ./.github/workflows/round.yml
-    with: { round: 2, minutes: '${{ inputs.minutes }}' }
+    with: { round: 2, previous: 1, minutes: '${{ inputs.minutes }}' }
   round3:
     needs: round2
     uses: ./.github/workflows/round.yml
-    with: { round: 3, minutes: '${{ inputs.minutes }}' }
+    with: { round: 3, previous: 2, minutes: '${{ inputs.minutes }}' }
   round4:
     needs: round3
     uses: ./.github/workflows/round.yml
-    with: { round: 4, minutes: '${{ inputs.minutes }}' }
+    with: { round: 4, previous: 3, minutes: '${{ inputs.minutes }}' }
   round5:
     needs: round4
     uses: ./.github/workflows/round.yml
-    with: { round: 5, minutes: '${{ inputs.minutes }}' }
+    with: { round: 5, previous: 4, minutes: '${{ inputs.minutes }}' }
   round6:
     needs: round5
     uses: ./.github/workflows/round.yml
-    with: { round: 6, minutes: '${{ inputs.minutes }}' }
+    with: { round: 6, previous: 5, minutes: '${{ inputs.minutes }}' }
   round7:
     needs: round6
     uses: ./.github/workflows/round.yml
-    with: { round: 7, minutes: '${{ inputs.minutes }}' }
+    with: { round: 7, previous: 6, minutes: '${{ inputs.minutes }}' }
   round8:
     needs: round7
     uses: ./.github/workflows/round.yml
-    with: { round: 8, minutes: '${{ inputs.minutes }}' }
+    with: { round: 8, previous: 7, minutes: '${{ inputs.minutes }}' }
   measure:
     needs: round8
     runs-on: ubuntu-latest
